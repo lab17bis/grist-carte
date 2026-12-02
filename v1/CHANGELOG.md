@@ -2,6 +2,10 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-02 (passerelles entre outils)
+- Passerelle avec l'annuaire : une table sans coordonnées qui pointe vers une structure placée peut reprendre sa position (deux colonnes calculées `Latitude` et `Longitude`, à associer ensuite).
+- README : coquille corrigée dans « Données partagées ».
+
 ## 2026-11-28 (statut de l'éditeur)
 - Barre de l'éditeur : le statut affiche « Non enregistré » (au lieu de « Modifications non enregistrées »), plus court ; la barre ne passe plus sur deux lignes sur un écran étroit.
 

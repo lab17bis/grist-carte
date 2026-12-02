@@ -201,6 +201,37 @@
     var refDe = typeCol('De') === 'Ref:' + meta.table, refVers = typeCol('Vers') === 'Ref:' + meta.table;
     return grist.docApi.fetchTable(nomTable).then(function (c) { liens = resoudreLiens(lignesDepuisColonnes(c), refDe, refVers); }).catch(function () { liens = []; });
   }
+  // Passerelle avec l'annuaire : une table sans coordonnées (projets, réunions, sollicitations…) qui pointe vers une
+  // structure placée (Structures.Latitude et Longitude) peut prendre la position de cette structure, par deux colonnes
+  // calculées. Sans table Structures placée, rien n'apparaît.
+  function colonnesDe(t) { var tb = meta.tables.filter(function (x) { return x.tableId === t; })[0]; return tb ? meta.colonnes.filter(function (c) { return c.parentId === tb.id; }) : []; }
+  function aCol(t, c) { return colonnesDe(t).some(function (x) { return x.colId === c; }); }
+  function refsStructure() {
+    if (DEMO || PUBLIC || !meta.table || meta.table === 'Structures' || !aCol('Structures', 'Latitude') || !aCol('Structures', 'Longitude')) return [];
+    return colonnesDe(meta.table).filter(function (c) { return c.type === 'Ref:Structures'; }).map(function (c) { return c.colId; });
+  }
+  function nomLibre(base) { var n = base, i = 2; while (aCol(meta.table, n)) { n = base + '_' + i; i++; } return n; }
+  function blocPositionStructure() {
+    var refs = refsStructure();
+    if (!refs.length) return '';
+    return '<div class="gc-geo fr-mt-2w"><p class="fr-text--sm fr-mb-1v"><strong>Placer chaque ligne à l\'emplacement de sa structure</strong></p>' +
+      '<p class="fr-text--xs fr-mb-1w">La table <code>Structures</code> du document est placée sur la carte. Deux colonnes calculées reprennent la latitude et la longitude de la structure liée ; associez-les ensuite dans le panneau du widget.</p>' +
+      refs.map(function (r) { return '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-mb-1v" data-position-structure="' + esc(r) + '">Reprendre la position de « ' + esc(libellesDetails[r] || r) + ' »</button>'; }).join(' ') + '</div>';
+  }
+  function positionStructure(ref) {
+    if (refsStructure().indexOf(ref) < 0) return;
+    var la = nomLibre('Latitude'), lo = nomLibre('Longitude');
+    grist.docApi.applyUserActions([
+      ['AddColumn', meta.table, la, { type: 'Numeric', isFormula: true, formula: '$' + ref + '.Latitude or None', label: la }],
+      ['AddColumn', meta.table, lo, { type: 'Numeric', isFormula: true, formula: '$' + ref + '.Longitude or None', label: lo }]
+    ]).then(function () {
+      etat.alerte = { type: 'success', texte: 'Colonnes ' + la + ' et ' + lo + ' ajoutées. Associez-les aux champs Latitude et Longitude dans le panneau du widget, à droite.' };
+      return chargerMeta();
+    }).then(rendrePanneau).catch(function (err) {
+      etat.alerte = { type: 'error', texte: 'Ajout refusé par Grist : il faut pouvoir modifier la structure du document. (' + ((err && err.message) || err) + ')' };
+      rendrePanneau();
+    });
+  }
   function chargerMeta() {
     if (DEMO) return Promise.resolve();
     return Promise.all([grist.docApi.fetchTable('_grist_Tables'), grist.docApi.fetchTable('_grist_Tables_column'),
@@ -352,7 +383,7 @@
           '<p class="fr-text--xs fr-mb-0">Associez les colonnes Adresse, Latitude et Longitude du widget pour les placer.</p>') + '</div>';
     }
     if (!DEMO && !PUBLIC && !(mappings.Latitude && mappings.Longitude) && !mappings.Adresse) {
-      h += '<div class="fr-alert fr-alert--info fr-alert--sm fr-mt-2w"><p>Aucune colonne de position n\'est associée : associez Latitude et Longitude, ou Adresse, dans le panneau du widget à droite.</p></div>';
+      h += '<div class="fr-alert fr-alert--info fr-alert--sm fr-mt-2w"><p>Aucune colonne de position n\'est associée : associez Latitude et Longitude, ou Adresse, dans le panneau du widget à droite.</p></div>' + blocPositionStructure();
     } else if (!DEMO && !PUBLIC && (mappings.Latitude ? !mappings.Longitude : mappings.Longitude)) {
       h += '<div class="fr-alert fr-alert--info fr-alert--sm fr-mt-2w"><p>Associez à la fois Latitude et Longitude : une seule des deux ne suffit pas pour placer un point.</p></div>';
     }
@@ -539,6 +570,7 @@
     if (a === 'tout-afficher') { toutAfficher(); return; }
     if (a === 'rechercher') { etat.q = document.getElementById('gc-q').value; dessiner(true); rendrePanneau(); return; }
     if (a === 'geocoder') { geocoder(); return; }
+    if (el.hasAttribute('data-position-structure')) { el.disabled = true; positionStructure(el.getAttribute('data-position-structure')); return; }
     if (a === 'annuler') { etat.brouillon = null; etat.vue = 'liste'; appliquerOptions(options); return; }
     if (a === 'enregistrer') {
       var o = etat.brouillon;
