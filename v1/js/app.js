@@ -643,14 +643,20 @@
   var zoneConfig = document.getElementById('gc-coque');
   var pageEditee = null, avantApercu = null;
   // Contenu de l'onglet Réglages : le formulaire de vueReglages(), sans ses boutons propres.
-  function corpsReglages() {
+  // Réglages en sous-onglets : général (titre, regroupement, liste, images), puces, liens entre points.
+  var H_PUCES = '<h3 class="fr-h6 fr-mt-3w">Puces</h3>', H_LIENS = '<h3 class="fr-h6 fr-mt-3w">Liens entre points</h3>';
+  function corpsReglages(partie) {
     var h = vueReglages();
-    return h.slice(h.indexOf('<div class="fr-input-group"><label class="fr-label" for="rg-titre"'), h.lastIndexOf('<ul class="fr-btns-group'));
+    var debut = h.indexOf('<div class="fr-input-group"><label class="fr-label" for="rg-titre"'), p = h.indexOf(H_PUCES), l = h.indexOf(H_LIENS), fin = h.lastIndexOf('<ul class="fr-btns-group');
+    if (p < 0 || l < 0) return h.slice(debut, fin);
+    if (partie === 'puces') return '<h2 class="fr-h5">Puces</h2>' + h.slice(p + H_PUCES.length, l);
+    if (partie === 'liens') return '<h2 class="fr-h5">Liens entre points</h2>' + h.slice(l + H_LIENS.length, fin);
+    return h.slice(debut, p);
   }
   function rafraichirReglages() {
     if (!configLab || configLab.estModifie()) return;
     etat.brouillon = null;
-    configLab.rafraichir('reglages');
+    ['reglages', 'puces', 'liens'].forEach(function (i) { configLab.rafraichir(i); });
   }
   function monterCoque() {
     if (configLab || !zoneConfig || !window.ConfigLab) return;
@@ -659,7 +665,9 @@
       nom: 'Widget carte',
       vue: { libelle: 'Carte', element: document.querySelector('.gc-cadre') },
       page: pageEditee,
-      onglets: [{ id: 'reglages', libelle: 'Réglages', rendre: function (zone) { zone.innerHTML = '<div class="cl-panneau"><p class="fr-text--sm">Les réglages sont propres à cette vue : ils sont enregistrés avec le widget dans le document.</p>' + corpsReglages() + '</div>'; } }],
+      onglets: [{ id: 'reglages', libelle: 'Général', rendre: function (zone) { zone.innerHTML = '<div class="cl-panneau"><p class="fr-text--sm">Les réglages sont propres à cette vue : ils sont enregistrés avec le widget dans le document. Les sous-onglets Puces et Liens règlent l\'apparence des points et les liens entre eux.</p>' + corpsReglages('general') + '</div>'; } },
+        { id: 'puces', libelle: 'Puces', rendre: function (zone) { zone.innerHTML = '<div class="cl-panneau">' + corpsReglages('puces') + '</div>'; } },
+        { id: 'liens', libelle: 'Liens', rendre: function (zone) { zone.innerHTML = '<div class="cl-panneau">' + corpsReglages('liens') + '</div>'; } }],
       // Aperçu réel : la carte elle-même s'affiche sous l'en-tête, avec les réglages en cours (même non enregistrés).
       surApercu: function (ouvert) {
         if (ouvert) {
@@ -701,7 +709,7 @@
       majBrouillon(e.target);
       // L'aperçu des puces suit le choix : on redessine l'onglet en gardant les modifications.
       if (configLab && /^puces\./.test(e.target.getAttribute('data-reglage'))) {
-        var id = e.target.id; configLab.rafraichir('reglages'); configLab.modifie(true);
+        var id = e.target.id; configLab.rafraichir('puces'); configLab.modifie(true);
         var n = id && document.getElementById(id); if (n) n.focus();
       }
     });
