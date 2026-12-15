@@ -654,7 +654,7 @@
   }
   function monterCoque() {
     if (configLab || !zoneConfig || !window.ConfigLab) return;
-    pageEditee = JSON.parse(JSON.stringify(options.page || { marque: '', titre: 'Carte', pied: { accessibilite: '' } }));
+    pageEditee = JSON.parse(JSON.stringify(options.page || { marque: 'République\nfrançaise', titre: 'Carte', pied: { accessibilite: '' } }));
     configLab = window.ConfigLab.monter(zoneConfig, {
       nom: 'Widget carte',
       vue: { libelle: 'Carte', element: document.querySelector('.gc-cadre') },
