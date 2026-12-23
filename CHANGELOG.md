@@ -2,6 +2,12 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## Version 2, 2026-12-23
+
+- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Chercher autour d'un lieu : une commune ou une adresse, un rayon, et les points du plus proche au plus éloigné, à vol d'oiseau. Le lieu saisi part au service de l'IGN et n'est pas enregistré.
+- Bandeau de chiffres des statistiques harmonisé dans tous les widgets : même présentation, mêmes repères au téléphone et en thème sombre.
+
 ## 2026-12-23
 
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.

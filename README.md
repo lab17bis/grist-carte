@@ -18,12 +18,12 @@ Il fonctionne sur **n'importe quelle table** : on associe ses colonnes dans le p
 
 Fonds de carte : **Plan IGN** (par défaut) et **photographies aériennes IGN**, servis par la Géoplateforme de l'IGN, ou OpenStreetMap.
 
-Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-carte/v1/>
+Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-carte/v2/>
 
 ## Le brancher en 3 minutes
 
 1. **Ouvrir le document Grist** qui contient la table à cartographier, avec au moins une colonne de nom, et des colonnes `Latitude` et `Longitude` (nombres) ou une colonne d'adresse.
-2. **Ajouter le widget** : *Ajouter › Ajouter un widget à la page › Personnalisé*, sur cette table. Dans le panneau de droite, choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-carte/v1/` et donnez l'**accès complet au document** (pour lire la table de liens et écrire les coordonnées).
+2. **Ajouter le widget** : *Ajouter › Ajouter un widget à la page › Personnalisé*, sur cette table. Dans le panneau de droite, choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-carte/v2/` et donnez l'**accès complet au document** (pour lire la table de liens et écrire les coordonnées).
 3. **Associer les colonnes** dans le même panneau : *Nom* est obligatoire ; *Latitude*, *Longitude*, *Adresse*, *Type*, *Présentation*, *Image ou logo*, *Lien*, *Courriel*, *Téléphone*, *Couleur*, *Icône* et *Autres informations* sont facultatives.
 
 Si la table n'a que des adresses, créez deux colonnes numériques `Latitude` et `Longitude`, associez-les, puis cliquez sur *Placer ces adresses* dans le widget.
@@ -43,6 +43,12 @@ La barre de l'éditeur est commune à tous les widgets : nom du widget et statut
 
 **Table de liens** (facultative, partagée avec grist-graphe) : `De` et `Vers` contiennent les noms de deux points (ou des références vers la table de la carte) ; `Type`, `Force` (1 à 3) et `Sens` (*Réciproque* ou *À sens unique*) sont facultatives.
 
+## Chercher autour d'un lieu
+
+Une commune ou une adresse, un rayon de 2 à 100 km : la carte montre le cercle, la liste classe les points du plus proche au plus éloigné et compte ceux qui sont au-delà. Si plusieurs lieux portent le même nom, une liste permet de choisir. Les distances sont à vol d'oiseau.
+
+Le lieu saisi est envoyé au service de géocodage de l'IGN (Géoplateforme) et n'est pas enregistré. La recherche se masque dans *Réglages › Général*.
+
 ## Le reprendre et l'adapter
 
 - **L'utiliser tel quel** : ajoutez le widget dans Grist. Aucune installation n'est nécessaire.
@@ -51,7 +57,8 @@ La barre de l'éditeur est commune à tous les widgets : nom du widget et statut
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `v1/` | Version stable figée, servie à l'adresse `…/v1/`. Ne pas modifier à la main. |
+| `v2/` | Version stable figée, servie à l'adresse `…/v2/`. Ne pas modifier à la main. |
+| `v1/` | Version précédente, toujours servie pour les documents qui l'utilisent. Ne pas modifier à la main. |
 | `outils/figer-version.sh` | Copie la version en cours dans `vN/`. |
 | `index.html`, `js/app.js`, `css/app.css` | L'application : carte, panneau (liste, fiche, réglages), géocodage |
 | `commun/` | En-tête et pied de page configurables, communs aux outils `grist-*` |
@@ -83,7 +90,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version en cours
 
-Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-carte/v1/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v2/`) : les documents déjà en service restent sur `v1/` tant que vous ne changez pas l'adresse du widget.
+Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-carte/v2/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v3/`) : les documents déjà en service gardent leur version tant que vous ne changez pas l'adresse du widget.
+
+### Passer de la version 1 à la version 2
+
+Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-carte/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 
