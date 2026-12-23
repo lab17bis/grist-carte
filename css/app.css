@@ -21,7 +21,6 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 
 .gc-pied { display: flex; flex-wrap: nowrap; align-items: center; gap: .25rem; padding: .25rem .5rem; border-top: 1px solid var(--border-default-grey); }
 .gc-pied .fr-btn { margin: 0; }
-.gc-theme { width: auto; }
 
 .gc-titre { margin-bottom: .75rem; }
 .gc-alerte { margin-bottom: 1rem; }
@@ -89,9 +88,6 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .leaflet-container a { color: var(--text-action-high-blue-france); }
 .leaflet-tooltip { font-size: .8125rem; font-weight: 700; }
 .leaflet-control-attribution { font-size: .6875rem; }
-.gc-theme-label { margin: 0 0 0 auto; font-size: .875rem; }
-.gc-theme { margin-left: .25rem; }
-.gc-pied .fr-select { width: 6.5rem; margin-top: 0; flex: none; }
 .gc-pied .fr-btn { flex: none; }
 
 /* Coque à onglets (ajout 2026-11-24) */
