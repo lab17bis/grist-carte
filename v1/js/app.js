@@ -357,6 +357,14 @@
     return '<span class="gc-mini" style="--gc-couleur:' + a.couleur + '" aria-hidden="true"><span class="fr-icon-' + a.icone + '-fill"></span></span>';
   }
 
+  window.ExportLab.definir('carte', {
+    csv: function () {
+      return window.ExportLab.csv(options.titre || 'carte', [['Nom', 'Type', 'Adresse', 'Latitude', 'Longitude']].concat(points.filter(visible).map(function (p) {
+        return [p.nom, p.type || '', p.adresse || '', p.lat, p.lon];
+      })));
+    }
+  });
+
   function vueListe() {
     var types = typesPresents(), vis = points.filter(visible), sansCoord = points.filter(function (p) { return !p.place; });
     var aPlacer = sansCoord.filter(function (p) { return p.adresse; });
@@ -372,10 +380,11 @@
         }).join('') + '</fieldset>';
     }
     h += '<div class="gc-outils">' +
-      '<div class="fr-select-group"><label class="fr-label" for="gc-fond">Fond de carte</label><select class="fr-select fr-select--sm" id="gc-fond">' +
+      '<div class="fr-select-group"><label class="fr-label" for="gc-fond">Fond de carte</label><select class="fr-select" id="gc-fond">' +
       Object.keys(FONDS).map(function (k) { return '<option value="' + k + '"' + (k === options.fond ? ' selected' : '') + '>' + FONDS[k].libelle + '</option>'; }).join('') + '</select></div>' +
       (liens.length ? '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="gc-liens"' + (options.liens.afficher ? ' checked' : '') + '><label class="fr-label" for="gc-liens">Afficher les liens (' + liens.length + ')</label></div>' : '') +
-      '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left" data-action="tout-afficher">Tout afficher</button></div>';
+      '<div class="lab-gestes"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left" data-action="tout-afficher">Tout afficher</button>' +
+      window.ExportLab.bouton('carte', { csv: true }, { petit: true, gauche: true }) + '</div></div>';
     if (aPlacer.length && !PUBLIC) {
       h += '<div class="gc-geo"><p class="fr-text--sm fr-mb-1v"><strong>' + pluriel(aPlacer.length, 'adresse') + ' sans coordonnées.</strong></p>' +
         (peutGeocoder() ? '<button type="button" class="fr-btn fr-btn--sm fr-mt-1w" data-action="geocoder"' + (etat.geocodage ? ' disabled' : '') + '>' + (etat.geocodage ? 'Placement en cours… ' + etat.geocodage : 'Placer ces adresses') + '</button>' +
@@ -406,7 +415,7 @@
       '<article class="gc-fiche">' +
       (p.image ? '<div class="gc-fiche__image"><img class="fr-responsive-img" alt="" ' + (p.image.src ? 'src="' + esc(p.image.src) + '"' : 'data-piece="' + p.image.piece + '"') + '></div>' : '') +
       (p.type ? '<p class="gc-fiche__type"><span class="gc-mini" style="--gc-couleur:' + a.couleur + '" aria-hidden="true"><span class="fr-icon-' + a.icone + '-fill"></span></span>' + esc(p.type) + '</p>' : '') +
-      '<h2 class="fr-h5 gc-fiche__titre" id="gc-fiche-titre" tabindex="-1">' + esc(p.nom) + '</h2>' +
+      '<h1 class="fr-h5 gc-fiche__titre" id="gc-fiche-titre" tabindex="-1">' + esc(p.nom) + '</h1>' +
       (p.description ? '<p class="fr-text--sm gc-fiche__texte">' + esc(p.description).replace(/\n/g, '<br>') + '</p>' : '') +
       '<ul class="gc-coord">' +
       (p.adresse ? '<li><span class="fr-icon-map-pin-2-line fr-icon--sm" aria-hidden="true"></span><span class="fr-sr-only">Adresse : </span>' + esc(p.adresse) + '</li>' : '') +
@@ -415,7 +424,7 @@
       (lien ? '<li><span class="fr-icon-global-line fr-icon--sm" aria-hidden="true"></span><a href="' + esc(lien) + '" target="_blank" rel="noopener" title="' + esc(p.nom) + ' - nouvelle fenêtre">Site ou page</a></li>' : '') +
       '</ul>' +
       (p.details.length ? '<dl class="gc-details">' + p.details.map(function (d) { return '<dt>' + esc(d.libelle) + '</dt><dd>' + esc(d.valeur) + '</dd>'; }).join('') + '</dl>' : '') +
-      (voisins.length ? '<h3 class="fr-h6 fr-mt-2w">En lien avec</h3><ul class="gc-voisins">' + voisins.map(function (l) {
+      (voisins.length ? '<h2 class="fr-h6 fr-mt-2w">En lien avec</h2><ul class="gc-voisins">' + voisins.map(function (l) {
         var autre = l.de === p ? l.vers : l.de;
         return '<li><button type="button" class="fr-link fr-text--sm" data-point="' + autre.id + '">' + esc(autre.nom) + '</button>' + (l.type ? ' <span class="gc-compte">' + esc(l.type) + (l.sens === 'À sens unique' ? (l.de === p ? ' →' : ' ←') : '') + '</span>' : '') + '</li>';
       }).join('') + '</ul>' : '') +
@@ -429,11 +438,11 @@
     var types = typesPresents().map(function (t) { return t[0]; }).filter(Boolean);
     var tables = meta.tables.filter(function (t) { return !/^_grist/.test(t.tableId) && !/^GristHidden/.test(t.tableId); }).map(function (t) { return t.tableId; });
     function selCouleur(id, val, chemin) {
-      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Couleur</label><select class="fr-select fr-select--sm" id="' + id + '" data-reglage="' + chemin + '">' +
+      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Couleur</label><select class="fr-select" id="' + id + '" data-reglage="' + chemin + '">' +
         COULEURS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === val ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>';
     }
     function selIcone(id, val, chemin) {
-      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Icône</label><select class="fr-select fr-select--sm" id="' + id + '" data-reglage="' + chemin + '">' +
+      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Icône</label><select class="fr-select" id="' + id + '" data-reglage="' + chemin + '">' +
         ICONES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === val ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>';
     }
     function ligne(titre, val, chemin, i) {
@@ -453,17 +462,24 @@
       ligne(types.length ? 'Autres points' : 'Tous les points', b.puceDefaut, 'puceDefaut', 'd') +
       '<h3 class="fr-h6 fr-mt-3w">Liens entre points</h3>' +
       (DEMO ? '<p class="fr-text--xs">Table <code>Liens</code> de l\'exemple.</p>' :
-        '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De et Vers (noms des points ou références), et facultativement Type, Force, Sens.</span></label><select class="fr-select fr-select--sm" id="rg-liens" data-reglage="liens.table"><option value="">Aucune</option>' +
+        '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De et Vers (noms des points ou références), et facultativement Type, Force, Sens.</span></label><select class="fr-select" id="rg-liens" data-reglage="liens.table"><option value="">Aucune</option>' +
           tables.map(function (t) { return '<option' + (t === b.liens.table ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>') +
       '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-3w"><li><button type="button" class="fr-btn" data-action="enregistrer">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler">Annuler</button></li></ul>';
     etat.typesReglages = types;
     return h;
   }
 
+  // Une adresse par fiche : #/point/12 ; la liste n'en a pas. Le bouton Retour du navigateur y revient.
+  var adresse = window.ErgoLab.adresses({
+    lire: function () { return etat.vue === 'fiche' && point(etat.selection) ? '/point/' + etat.selection : ''; },
+    ouvrir: ouvrirAdresse
+  });
+  function ouvrirAdresse(a) { var m = /^\/point\/(\d+)$/.exec(a), p = m && point(+m[1]); if (p || etat.selection) selectionner(p ? p.id : null); }
   function rendrePanneau() {
     var p = etat.vue === 'fiche' ? point(etat.selection) : null;
     panneau.innerHTML = etat.vue === 'reglages' ? vueReglages() : p ? vueFiche(p) : vueListe();
     chargerImages(panneau);
+    adresse.noter();
   }
 
   // ---------------------------------------------------------------------------
@@ -612,28 +628,8 @@
   // Thème
   // ---------------------------------------------------------------------------
 
-  var choixTheme = 'auto';
-  try { choixTheme = localStorage.getItem('gc-theme') || 'auto'; } catch (e) { /* stockage indisponible */ }
-  function themeGrist() {
-    var st = getComputedStyle(document.documentElement);
-    var m = (st.getPropertyValue('--grist-theme-page-bg') || st.getPropertyValue('--grist-theme-bg') || '').trim().match(/^#([0-9a-f]{6})$/i);
-    if (!m) return null;
-    var n = parseInt(m[1], 16);
-    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5 ? 'dark' : 'light';
-  }
-  function appliquerTheme() {
-    var t = choixTheme;
-    if (t === 'auto') t = themeGrist() || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-fr-theme', t);
-  }
-  var selectTheme = document.getElementById('gc-theme');
-  selectTheme.value = choixTheme;
-  selectTheme.addEventListener('change', function () {
-    choixTheme = selectTheme.value;
-    try { localStorage.setItem('gc-theme', choixTheme); } catch (e) { /* stockage indisponible */ }
-    appliquerTheme();
-  });
-  new MutationObserver(appliquerTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  // Commun à tous les widgets (commun/theme.js) ; le choix est dans le pied de page.
+  function appliquerTheme() { window.ThemeLab.appliquer(); }
 
   // ---------------------------------------------------------------------------
   // Page de configuration unique (réglages, en-tête et pied, aperçu, publication)
@@ -727,7 +723,7 @@
 
   if (DEMO) {
     document.getElementById('gc-demo').hidden = false;
-    chargerDemo().then(function () { changerFond(); dessiner(true); rendrePanneau(); monterCoque(); }).catch(function (err) {
+    chargerDemo().then(function () { changerFond(); dessiner(true); var a0 = adresse.initiale; rendrePanneau(); monterCoque(); if (a0) ouvrirAdresse(a0); }).catch(function (err) {
       panneau.innerHTML = '<div class="fr-alert fr-alert--error"><p>Chargement impossible : ' + esc(err.message || err) + '</p></div>';
     });
   } else {
