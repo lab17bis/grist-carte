@@ -2,7 +2,7 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
-## En essai
+## 2026-12-23
 
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
 - Chaque fiche a son adresse : le bouton Retour du navigateur fonctionne et une page se partage par son lien (hors de Grist ; dans Grist, l'adresse visible reste celle du document).
