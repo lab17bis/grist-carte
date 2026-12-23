@@ -98,6 +98,7 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 #gc-coque { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #gc-coque > .cl-barre { margin: .5rem 1rem; flex: none; }
 #gc-coque > .cl-message { flex: none; padding: 0 1rem; }
+#gc-coque > .cl-sous { flex: none; padding: 0 1rem; }
 #gc-coque > .cl-section[data-cl-section="vue"]:not([hidden]) { flex: 1; min-height: 0; display: flex; }
 #gc-coque > .cl-section[data-cl-section="vue"] > .gc-cadre { flex: 1; }
 #gc-coque > .cl-section:not([data-cl-section="vue"]):not([hidden]) { padding: 0 1rem 1rem; overflow-y: auto; }
