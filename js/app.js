@@ -357,6 +357,14 @@
     return '<span class="gc-mini" style="--gc-couleur:' + a.couleur + '" aria-hidden="true"><span class="fr-icon-' + a.icone + '-fill"></span></span>';
   }
 
+  window.ExportLab.definir('carte', {
+    csv: function () {
+      return window.ExportLab.csv(options.titre || 'carte', [['Nom', 'Type', 'Adresse', 'Latitude', 'Longitude']].concat(points.filter(visible).map(function (p) {
+        return [p.nom, p.type || '', p.adresse || '', p.lat, p.lon];
+      })));
+    }
+  });
+
   function vueListe() {
     var types = typesPresents(), vis = points.filter(visible), sansCoord = points.filter(function (p) { return !p.place; });
     var aPlacer = sansCoord.filter(function (p) { return p.adresse; });
@@ -375,7 +383,8 @@
       '<div class="fr-select-group"><label class="fr-label" for="gc-fond">Fond de carte</label><select class="fr-select fr-select--sm" id="gc-fond">' +
       Object.keys(FONDS).map(function (k) { return '<option value="' + k + '"' + (k === options.fond ? ' selected' : '') + '>' + FONDS[k].libelle + '</option>'; }).join('') + '</select></div>' +
       (liens.length ? '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="gc-liens"' + (options.liens.afficher ? ' checked' : '') + '><label class="fr-label" for="gc-liens">Afficher les liens (' + liens.length + ')</label></div>' : '') +
-      '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left" data-action="tout-afficher">Tout afficher</button></div>';
+      '<div class="lab-gestes"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left" data-action="tout-afficher">Tout afficher</button>' +
+      window.ExportLab.bouton('carte', { csv: true }, { petit: true, gauche: true }) + '</div></div>';
     if (aPlacer.length && !PUBLIC) {
       h += '<div class="gc-geo"><p class="fr-text--sm fr-mb-1v"><strong>' + pluriel(aPlacer.length, 'adresse') + ' sans coordonnées.</strong></p>' +
         (peutGeocoder() ? '<button type="button" class="fr-btn fr-btn--sm fr-mt-1w" data-action="geocoder"' + (etat.geocodage ? ' disabled' : '') + '>' + (etat.geocodage ? 'Placement en cours… ' + etat.geocodage : 'Placer ces adresses') + '</button>' +
