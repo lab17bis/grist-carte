@@ -380,7 +380,7 @@
         }).join('') + '</fieldset>';
     }
     h += '<div class="gc-outils">' +
-      '<div class="fr-select-group"><label class="fr-label" for="gc-fond">Fond de carte</label><select class="fr-select fr-select--sm" id="gc-fond">' +
+      '<div class="fr-select-group"><label class="fr-label" for="gc-fond">Fond de carte</label><select class="fr-select" id="gc-fond">' +
       Object.keys(FONDS).map(function (k) { return '<option value="' + k + '"' + (k === options.fond ? ' selected' : '') + '>' + FONDS[k].libelle + '</option>'; }).join('') + '</select></div>' +
       (liens.length ? '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="gc-liens"' + (options.liens.afficher ? ' checked' : '') + '><label class="fr-label" for="gc-liens">Afficher les liens (' + liens.length + ')</label></div>' : '') +
       '<div class="lab-gestes"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left" data-action="tout-afficher">Tout afficher</button>' +
@@ -438,11 +438,11 @@
     var types = typesPresents().map(function (t) { return t[0]; }).filter(Boolean);
     var tables = meta.tables.filter(function (t) { return !/^_grist/.test(t.tableId) && !/^GristHidden/.test(t.tableId); }).map(function (t) { return t.tableId; });
     function selCouleur(id, val, chemin) {
-      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Couleur</label><select class="fr-select fr-select--sm" id="' + id + '" data-reglage="' + chemin + '">' +
+      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Couleur</label><select class="fr-select" id="' + id + '" data-reglage="' + chemin + '">' +
         COULEURS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === val ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>';
     }
     function selIcone(id, val, chemin) {
-      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Icône</label><select class="fr-select fr-select--sm" id="' + id + '" data-reglage="' + chemin + '">' +
+      return '<div class="fr-select-group"><label class="fr-label" for="' + id + '">Icône</label><select class="fr-select" id="' + id + '" data-reglage="' + chemin + '">' +
         ICONES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === val ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>';
     }
     function ligne(titre, val, chemin, i) {
@@ -462,7 +462,7 @@
       ligne(types.length ? 'Autres points' : 'Tous les points', b.puceDefaut, 'puceDefaut', 'd') +
       '<h3 class="fr-h6 fr-mt-3w">Liens entre points</h3>' +
       (DEMO ? '<p class="fr-text--xs">Table <code>Liens</code> de l\'exemple.</p>' :
-        '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De et Vers (noms des points ou références), et facultativement Type, Force, Sens.</span></label><select class="fr-select fr-select--sm" id="rg-liens" data-reglage="liens.table"><option value="">Aucune</option>' +
+        '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De et Vers (noms des points ou références), et facultativement Type, Force, Sens.</span></label><select class="fr-select" id="rg-liens" data-reglage="liens.table"><option value="">Aucune</option>' +
           tables.map(function (t) { return '<option' + (t === b.liens.table ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>') +
       '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-3w"><li><button type="button" class="fr-btn" data-action="enregistrer">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler">Annuler</button></li></ul>';
     etat.typesReglages = types;
