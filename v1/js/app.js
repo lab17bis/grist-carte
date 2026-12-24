@@ -65,7 +65,7 @@
     { name: 'Details', title: 'Autres informations de la fiche', type: 'Any', optional: true, allowMultiple: true }
   ];
 
-  var OPTIONS_DEFAUT = { titre: '', fond: 'plan', regrouper: true, liste: true, imagePuce: false, puces: {}, puceDefaut: { couleur: 'blue-france', icone: 'map-pin-2' },
+  var OPTIONS_DEFAUT = { titre: '', fond: 'plan', regrouper: true, liste: true, autour: true, imagePuce: false, puces: {}, puceDefaut: { couleur: 'blue-france', icone: 'map-pin-2' },
     liens: { table: 'Liens', afficher: false } };
 
   // ---------------------------------------------------------------------------
@@ -76,10 +76,12 @@
   var DEMO = window.self === window.top && !PUBLIC;
   var options = JSON.parse(JSON.stringify(OPTIONS_DEFAUT));
   var points = [], liens = [], mappings = {}, libellesDetails = {}, meta = { tables: [], colonnes: [], table: null };
-  var etat = { vue: 'liste', selection: null, q: '', masques: {}, alerte: null, geocodage: null, brouillon: null };
+  var etat = { vue: 'liste', selection: null, q: '', masques: {}, alerte: null, geocodage: null, brouillon: null,
+    autour: { ouvert: false, q: '', rayon: 30, lieux: [], choix: 0, attente: false, erreur: '' } };
+  var RAYONS = [2, 5, 10, 20, 30, 50, 100];
   var jeton = null;
   var panneau = document.getElementById('gc-panneau');
-  var carte, coucheFond, groupe, coucheLiens, marqueurs = {};
+  var carte, coucheFond, groupe, coucheLiens, coucheAutour, marqueurs = {};
 
   // ---------------------------------------------------------------------------
   // Utilitaires
@@ -255,6 +257,7 @@
       a.setAttribute('title', a.classList.contains('leaflet-control-zoom-in') ? 'Zoomer' : 'Dézoomer');
     });
     coucheLiens = L.layerGroup().addTo(carte);
+    coucheAutour = L.layerGroup().addTo(carte);
     changerFond();
   }
   function changerFond() {
@@ -311,6 +314,56 @@
       }).addTo(coucheLiens);
     });
   }
+  // --- Autour d'un lieu : distance à vol d'oiseau, cercle sur la carte. Le lieu saisi part au service de géocodage de l'IGN, et nulle part ailleurs.
+  function lieuAutour() { return options.autour !== false && etat.autour.ouvert ? etat.autour.lieux[etat.autour.choix] || null : null; }
+  function distanceKm(p) { var l = lieuAutour(); return l && p.place ? carte.distance([l.lat, l.lon], [p.lat, p.lon]) / 1000 : null; }
+  function distanceTexte(d) { return d < 1 ? 'moins de 1 km' : (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)).toLocaleString('fr-FR') + ' km'; }
+  function dessinerAutour(cadrer) {
+    coucheAutour.clearLayers();
+    var l = lieuAutour(); if (!l) return;
+    var c = L.circle([l.lat, l.lon], { radius: etat.autour.rayon * 1000, color: '#000091', weight: 2, dashArray: '8 6', fillColor: '#6a6af4', fillOpacity: 0.12, interactive: false }).addTo(coucheAutour);
+    L.circleMarker([l.lat, l.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#c9191e', fillOpacity: 1, interactive: false }).addTo(coucheAutour);
+    if (cadrer) carte.fitBounds(c.getBounds(), { padding: [16, 16] });
+  }
+  function chercherAutour() {
+    var a = etat.autour, champ = document.getElementById('gc-lieu');
+    a.q = String(champ ? champ.value : a.q).trim();
+    if (!a.q) { window.ErgoLab.erreurs([[champ, 'Écrivez une commune ou une adresse.']]); return; }
+    a.attente = true; a.erreur = ''; rendrePanneau();
+    fetch(GEOCODAGE + '?limit=5&q=' + encodeURIComponent(a.q)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      a.lieux = (j.features || []).filter(function (f) { return f.geometry && f.properties && f.properties.score >= 0.4; }).map(function (f) {
+        var x = f.properties, dep = String(x.context || '').split(',')[1];
+        return { nom: x.type === 'municipality' ? (x.city || x.name || x.label) + (dep ? ' (' + dep.trim() + ')' : '') : x.label || x.name, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] };
+      });
+      a.choix = 0;
+      if (!a.lieux.length) a.erreur = 'Lieu introuvable. Précisez la commune ou le code postal.';
+    }).catch(function () { a.lieux = []; a.erreur = 'Le service de l\'IGN ne répond pas. Réessayez dans un instant.'; }).then(function () {
+      a.attente = false; dessinerAutour(true); rendrePanneau();
+      var n = document.getElementById(a.erreur ? 'gc-lieu' : 'gc-autour-resume'); if (n) n.focus();
+    });
+  }
+  function fermerAutour() { etat.autour = Object.assign(etat.autour, { ouvert: false, q: '', lieux: [], erreur: '', attente: false }); dessinerAutour(); toutAfficher(); rendrePanneau(); var b = panneau.querySelector('[data-action=autour]'); if (b) b.focus(); }
+  function vueAutour() {
+    if (options.autour === false || !points.some(function (p) { return p.place; })) return '';
+    var a = etat.autour;
+    if (!a.ouvert) return '<p class="gc-autour-ouvrir"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-focus-3-line fr-btn--icon-left" data-action="autour">Chercher autour d\'un lieu</button></p>';
+    return '<form class="gc-autour" data-autour><div class="gc-autour__tete"><h2 class="fr-text--md">Autour d\'un lieu</h2><button type="button" class="fr-link fr-link--sm" data-action="fermer-autour">Fermer</button></div>' +
+      '<div class="fr-input-group' + (a.erreur ? ' fr-input-group--error' : '') + '"><label class="fr-label" for="gc-lieu">Commune ou adresse<span class="fr-hint-text">Envoyée au service de recherche de l\'IGN, sans être enregistrée ici.</span></label><input class="fr-input' + (a.erreur ? ' fr-input--error' : '') + '" id="gc-lieu" autocomplete="off" value="' + esc(a.q) + '"' + (a.erreur ? ' aria-describedby="gc-lieu-err"' : '') + '>' +
+      (a.erreur ? '<p class="fr-error-text" id="gc-lieu-err" role="alert">' + esc(a.erreur) + '</p>' : '') + '</div>' +
+      '<div class="gc-autour__ligne"><div class="fr-select-group"><label class="fr-label" for="gc-rayon">Dans un rayon de</label><select class="fr-select" id="gc-rayon">' + RAYONS.map(function (r) { return '<option value="' + r + '"' + (r === a.rayon ? ' selected' : '') + '>' + r + ' km</option>'; }).join('') + '</select></div>' +
+      '<button type="submit" class="fr-btn"' + (a.attente ? ' disabled' : '') + '>' + (a.attente ? 'Recherche…' : 'Chercher') + '</button></div>' +
+      (a.lieux.length > 1 ? '<div class="fr-select-group"><label class="fr-label" for="gc-lieu-choix">Lieu trouvé</label><select class="fr-select" id="gc-lieu-choix">' + a.lieux.map(function (l, i) { return '<option value="' + i + '"' + (i === a.choix ? ' selected' : '') + '>' + esc(l.nom) + '</option>'; }).join('') + '</select></div>' : '') + '</form>';
+  }
+  function listeAutour(vis) {
+    var l = lieuAutour(), a = etat.autour;
+    var d = vis.map(function (p) { return { p: p, d: distanceKm(p) }; }).sort(function (x, y) { return x.d - y.d; }), dans = d.filter(function (x) { return x.d <= a.rayon; }), reste = d.length - dans.length;
+    var h = '<p class="gc-resume" id="gc-autour-resume" tabindex="-1" role="status"><strong>' + pluriel(dans.length, 'point') + '</strong> à moins de ' + a.rayon + ' km de ' + esc(l.nom) + (dans.length > 1 ? ', du plus proche au plus éloigné' : '') + '.</p>';
+    h += '<ul class="gc-liste">' + dans.map(function (x) {
+      return '<li><button type="button" class="gc-liste__bouton" data-point="' + x.p.id + '">' + miniPuce(x.p.type) + '<span class="gc-liste__corps"><span class="gc-liste__nom">' + esc(x.p.nom) + '</span>' + (x.p.type ? '<span class="gc-liste__info">' + esc(x.p.type) + '</span>' : '') + '</span><span class="gc-liste__distance">' + distanceTexte(x.d) + '</span></button></li>';
+    }).join('') + '</ul>';
+    if (!dans.length && d.length) h += '<p class="fr-text--sm">Le plus proche : <button type="button" class="fr-link fr-link--sm" data-point="' + d[0].p.id + '">' + esc(d[0].p.nom) + '</button>, à ' + distanceTexte(d[0].d) + '.</p>';
+    return h + '<p class="fr-text--xs gc-compte">' + (reste ? pluriel(reste, 'autre point', 'autres points') + ' au-delà de ' + a.rayon + ' km. ' : '') + 'Distances à vol d\'oiseau.</p>';
+  }
   function toutAfficher() {
     var vis = points.filter(visible);
     if (!vis.length) { carte.setView(CENTRE_FRANCE, 6); return; }
@@ -359,8 +412,8 @@
 
   window.ExportLab.definir('carte', {
     csv: function () {
-      return window.ExportLab.csv(options.titre || 'carte', [['Nom', 'Type', 'Adresse', 'Latitude', 'Longitude']].concat(points.filter(visible).map(function (p) {
-        return [p.nom, p.type || '', p.adresse || '', p.lat, p.lon];
+      return window.ExportLab.csv(options.titre || 'carte', [['Nom', 'Type', 'Adresse', 'Latitude', 'Longitude'].concat(lieuAutour() ? ['Distance (km) de ' + lieuAutour().nom] : [])].concat(points.filter(visible).map(function (p) {
+        return [p.nom, p.type || '', p.adresse || '', p.lat, p.lon].concat(lieuAutour() ? [Math.round(distanceKm(p) * 10) / 10] : []);
       })));
     }
   });
@@ -371,7 +424,7 @@
     var h = (options.titre ? '<h1 class="fr-h5 gc-titre">' + esc(options.titre) + '</h1>' : '<h1 class="fr-sr-only">Carte</h1>') + blocAlerte() +
       '<div class="fr-search-bar gc-recherche" role="search"><label class="fr-label" for="gc-q">Rechercher sur la carte</label>' +
       '<input class="fr-input" type="search" id="gc-q" placeholder="Rechercher" value="' + esc(etat.q) + '">' +
-      '<button type="button" class="fr-btn" title="Rechercher" data-action="rechercher">Rechercher</button></div>';
+      '<button type="button" class="fr-btn" title="Rechercher" data-action="rechercher">Rechercher</button></div>' + vueAutour() + (lieuAutour() ? listeAutour(vis) : '');
     if (types.length > 1 || (types.length === 1 && types[0][0])) {
       h += '<fieldset class="fr-fieldset gc-legende"><legend class="fr-fieldset__legend fr-text--md">Types</legend>' +
         types.map(function (t, i) {
@@ -396,6 +449,7 @@
     } else if (!DEMO && !PUBLIC && (mappings.Latitude ? !mappings.Longitude : mappings.Longitude)) {
       h += '<div class="fr-alert fr-alert--info fr-alert--sm fr-mt-2w"><p>Associez à la fois Latitude et Longitude : une seule des deux ne suffit pas pour placer un point.</p></div>';
     }
+    if (lieuAutour()) return h;
     h += '<p class="gc-compte gc-resume" aria-live="polite">' + pluriel(vis.length, 'point') + ' affiché' + (vis.length > 1 ? 's' : '') +
       (sansCoord.length ? ' · ' + pluriel(sansCoord.length, 'ligne') + ' sans coordonnées' : '') + '</p>';
     if (options.liste) {
@@ -456,6 +510,7 @@
       '<div class="fr-input-group"><label class="fr-label" for="rg-titre">Titre affiché au-dessus de la liste</label><input class="fr-input" id="rg-titre" data-reglage="titre" value="' + esc(b.titre) + '"></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-regrouper" data-reglage="regrouper"' + (b.regrouper ? ' checked' : '') + '><label class="fr-label" for="rg-regrouper">Regrouper les points proches</label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-liste" data-reglage="liste"' + (b.liste ? ' checked' : '') + '><label class="fr-label" for="rg-liste">Afficher la liste des points</label></div>' +
+      '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-autour" data-reglage="autour"' + (b.autour === false ? '' : ' checked') + '><label class="fr-label" for="rg-autour">Proposer la recherche autour d\'un lieu<span class="fr-hint-text">Le lieu saisi est envoyé au service de recherche de l\'IGN, comme le fond de carte.</span></label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-image" data-reglage="imagePuce"' + (b.imagePuce ? ' checked' : '') + '><label class="fr-label" for="rg-image">Utiliser l\'image ou le logo comme puce<span class="fr-hint-text">Pour les lignes qui en ont une. Le contour prend la couleur du type.</span></label></div>' +
       '<h3 class="fr-h6 fr-mt-3w">Puces</h3><p class="fr-text--xs">Couleurs du Système de design de l\'État. Une colonne « Couleur » ou « Icône » associée au widget l\'emporte pour sa ligne (nom de couleur, code #rrggbb ou nom d\'icône).</p>' +
       types.map(function (t, i) { b.puces[t] = b.puces[t] || {}; return ligne(t, { couleur: b.puces[t].couleur || b.puceDefaut.couleur, icone: b.puces[t].icone || b.puceDefaut.icone }, 'puces.' + i, i); }).join('') +
@@ -565,7 +620,7 @@
       if (cible.entete) cible.entete.id = 'entete';
       if (cible.pied) cible.pied.id = 'pied';
     }
-    if (carte) { dessiner(ajuster); rendrePanneau(); }
+    if (carte) { dessinerAutour(); dessiner(ajuster); rendrePanneau(); }
   }
   function enregistrerOptions(o) {
     if (DEMO) return Promise.resolve();
@@ -582,6 +637,8 @@
     if (!el || el.disabled) return;
     var a = el.getAttribute('data-action');
     if (el.hasAttribute('data-point')) { selectionner(num(el.getAttribute('data-point')), false); var t = document.getElementById('gc-fiche-titre'); if (t) t.focus(); return; }
+    if (a === 'autour') { etat.autour.ouvert = true; rendrePanneau(); document.getElementById('gc-lieu').focus(); return; }
+    if (a === 'fermer-autour') { fermerAutour(); return; }
     if (a === 'retour') { etat.alerte = null; var ancien = etat.selection; selectionner(null); var b = panneau.querySelector('[data-point="' + ancien + '"]'); if (b) b.focus(); return; }
     if (a === 'tout-afficher') { toutAfficher(); return; }
     if (a === 'rechercher') { etat.q = document.getElementById('gc-q').value; dessiner(true); rendrePanneau(); return; }
@@ -629,6 +686,16 @@
   // ---------------------------------------------------------------------------
 
   // Commun à tous les widgets (commun/theme.js) ; le choix est dans le pied de page.
+  panneau.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-autour')) { e.preventDefault(); chercherAutour(); } });
+  panneau.addEventListener('change', function (e) {
+    if (e.target.id !== 'gc-rayon' && e.target.id !== 'gc-lieu-choix') return;
+    var id = e.target.id, champ = document.getElementById('gc-lieu');
+    if (champ) etat.autour.q = champ.value;
+    if (id === 'gc-rayon') etat.autour.rayon = num(e.target.value); else etat.autour.choix = num(e.target.value);
+    dessinerAutour(true); rendrePanneau();
+    var n = document.getElementById(id); if (n) n.focus();
+  });
+
   function appliquerTheme() { window.ThemeLab.appliquer(); }
 
   // ---------------------------------------------------------------------------

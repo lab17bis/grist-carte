@@ -98,3 +98,19 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 #gc-coque > .cl-section[data-cl-section="vue"]:not([hidden]) { flex: 1; min-height: 0; display: flex; }
 #gc-coque > .cl-section[data-cl-section="vue"] > .gc-cadre { flex: 1; }
 #gc-coque > .cl-section:not([data-cl-section="vue"]):not([hidden]) { padding: 0 1rem 1rem; overflow-y: auto; }
+
+/* Autour d'un lieu. */
+.gc-autour-ouvrir { margin: 0 0 1rem; }
+.gc-autour { background: var(--background-alt-grey); padding: 1rem; margin: 0 0 1rem; }
+.gc-autour__tete { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .5rem; }
+.gc-autour__tete h2 { margin: 0; }
+.gc-autour .fr-input-group, .gc-autour .fr-select-group { margin-bottom: 1rem; }
+.gc-autour > :last-child { margin-bottom: 0; }
+.gc-autour__ligne + .fr-select-group { margin-top: 1rem; }
+.gc-autour__ligne { display: flex; gap: .75rem; align-items: flex-end; }
+.gc-autour .gc-autour__ligne .fr-select-group:not(:last-child) { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
+.gc-autour__ligne .fr-btn { flex: none; margin: 0; }
+.gc-autour .fr-input, .gc-autour .fr-select { --idle: transparent; background-color: var(--background-default-grey); }
+.gc-autour + .gc-legende, .gc-autour-ouvrir + .gc-legende { margin-top: 0; }
+.gc-liste__corps { flex: 1 1 0; min-width: 0; }
+.gc-liste__distance { flex: none; font-weight: 700; white-space: nowrap; }
